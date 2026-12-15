@@ -412,9 +412,13 @@
 	);
 	let via = $state(
 		urlParams?.has('via')
-			? viaParam.map((str, i) => parseLocation(str, viaLabels[`viaLabel${i}`]))
+			? viaParam.map((str, i) =>
+					parseLocation(str, viaLabels[`viaLabel${i}`], urlParams?.get(`viaPos${i}`))
+				)
 			: undefined
 	);
+	// Via stops from the URL only carry their ID (no position) -> no marker.
+	const hasPosition = (l: Location) => !!l.match && (l.match.lat !== 0 || l.match.lon !== 0);
 	let viaMinimumStay = $state(
 		urlParams?.has('via') ? getUrlArray('viaMinimumStay').map((s) => parseIntOr(s, 0)) : undefined
 	);
@@ -833,7 +837,10 @@
 				...(q.fromPlace == from.label ? {} : { fromName: from.label }),
 				...(q.toPlace == to.label ? {} : { toName: to.label }),
 				...definedOnly({ fromPos: toPosString(from), toPos: toPosString(to) }),
-				...viaLabels
+				...viaLabels,
+				...definedOnly(
+					Object.fromEntries((via ?? []).map((v, i) => [`viaPos${i}`, toPosString(v)]))
+				)
 			},
 			{ activeTab: 'connections' },
 			true
@@ -1496,6 +1503,14 @@
 
 			{#if to && activeTab == 'connections'}
 				<Marker color="red" draggable={true} {level} bind:location={to} bind:marker={toMarker} />
+			{/if}
+
+			{#if via && activeTab == 'connections'}
+				{#each via as v, i (`${i}-${v.match?.id}`)}
+					{#if hasPosition(v)}
+						<Marker color="#f59e0b" draggable={false} {level} location={v} title={v.label} />
+					{/if}
+				{/each}
 			{/if}
 
 			{#if one && activeTab == 'isochrones'}
