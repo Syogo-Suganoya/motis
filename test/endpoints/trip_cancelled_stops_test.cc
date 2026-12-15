@@ -8,6 +8,7 @@
 #endif
 #include "gtfsrt/gtfs-realtime.pb.h"
 
+#include "utl/helpers/algorithm.h"
 #include "utl/init_from.h"
 
 #include "nigiri/rt/gtfsrt_update.h"
@@ -217,4 +218,59 @@ TEST(motis, trip_added_cancelled_first_and_last_stop) {
   EXPECT_TRUE(ice.realTime_);
   EXPECT_EQ("test_S1", ice.tripFrom_.stopId_);
   EXPECT_EQ("test_S3", ice.tripTo_.stopId_);
+}
+
+// `/stoptimes` with `fetchStops=true` should report skipped stops in
+// `previousStops` / `nextStops` the same way `/trip` does (`cancelled: true`).
+TEST(motis, stoptimes_fetch_stops_cancelled) {
+  auto d = import_gtfs("test/data_stoptimes_fetch_stops_cancelled");
+  auto const stop_times = utl::init_from<ep::stop_times>(d).value();
+
+  // Skip S1 (before S2) and S3 (after S2) of the middle trip T_MID.
+  auto const stats = test::gtfsrt_update(
+      d, to_feed_msg({trip_update{
+                         .trip_ = {.trip_id_ = "T_MID", .date_ = {"20190501"}},
+                         .stop_updates_ = {{.stop_id_ = "S1", .skip_ = true},
+                                           {.stop_id_ = "S3", .skip_ = true}}}},
+                     date::sys_days{2019_y / May / 1} + 9h));
+  EXPECT_EQ(1U, stats.total_entities_success_);
+
+  auto const find_stop = [](std::vector<api::Place> const& stops,
+                            std::string_view const id) -> api::Place const* {
+    auto const it = utl::find_if(
+        stops, [&](api::Place const& p) { return p.stopId_ == id; });
+    return it == end(stops) ? nullptr : &*it;
+  };
+
+  // arrival at S2 -> previous stops (S1 skipped)
+  {
+    auto const st = s2_stoptime(stop_times);
+    ASSERT_TRUE(st.previousStops_.has_value());
+    auto const* s1 = find_stop(*st.previousStops_, "test_S1");
+    ASSERT_NE(nullptr, s1);
+    EXPECT_EQ(std::optional{true}, s1->cancelled_);
+    auto const* s0 = find_stop(*st.previousStops_, "test_S0");
+    ASSERT_NE(nullptr, s0);
+    EXPECT_NE(std::optional{true}, s0->cancelled_);
+  }
+
+  // departure at S2 -> next stops (S3 skipped)
+  {
+    auto const res = stop_times(
+        "/api/v5/stoptimes?stopId=test_S2"
+        "&time=2019-05-01T07:30:00.000Z"
+        "&n=5"
+        "&fetchStops=true");
+    auto const it = utl::find_if(res.stopTimes_, [](api::StopTime const& x) {
+      return x.tripId_.ends_with("T_MID");
+    });
+    ASSERT_NE(end(res.stopTimes_), it);
+    ASSERT_TRUE(it->nextStops_.has_value());
+    auto const* s3 = find_stop(*it->nextStops_, "test_S3");
+    ASSERT_NE(nullptr, s3);
+    EXPECT_EQ(std::optional{true}, s3->cancelled_);
+    auto const* s4 = find_stop(*it->nextStops_, "test_S4");
+    ASSERT_NE(nullptr, s4);
+    EXPECT_NE(std::optional{true}, s4->cancelled_);
+  }
 }
