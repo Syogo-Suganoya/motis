@@ -19,7 +19,7 @@
 
 <button
 	class={cn(
-		'flex items-center text-nowrap rounded-full font-bold',
+		'flex items-center max-w-full min-w-0 text-nowrap rounded-full font-bold',
 		compact ? 'pl-1.5 pr-0.5 h-6 text-xs' : 'pl-2 pr-1 h-8',
 		l.displayName ? (compact ? 'pr-2' : 'pr-3') : undefined,
 		className
@@ -41,7 +41,7 @@
 	>
 		<use xlink:href={`#${modeIcon}`}></use>
 	</svg>
-	<div class="text-center">
+	<div class="text-center truncate min-w-0" title={l.displayName}>
 		{l.displayName}
 	</div>
 </button>

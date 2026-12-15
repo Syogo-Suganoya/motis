@@ -34,6 +34,7 @@
 	import { getModeLabel } from './map/getModeLabel';
 	import { pushState } from '$app/navigation';
 	import { page } from '$app/state';
+	import { formatPlaceName } from './formatPlaceName';
 	const {
 		itinerary
 	}: {
@@ -208,7 +209,8 @@
 					{/if}
 				</div>
 			{:else}
-				<span>{p.name || p.flex}</span>
+				<span class="break-words [overflow-wrap:anywhere]">{formatPlaceName(p.name) || p.flex}</span
+				>
 			{/if}
 		</div>
 	</div>
