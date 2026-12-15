@@ -52,14 +52,15 @@
 
 {#snippet legSummary(l: Leg)}
 	<div
-		class="flex items-center py-1 px-2 rounded-lg font-bold text-sm h-8 text-nowrap"
+		class="flex items-center max-w-full min-w-0 py-1 px-2 rounded-lg font-bold text-sm h-8 text-nowrap"
 		style={routeColor(l)}
+		title={l.displayName}
 	>
-		<svg class="relative mr-1 w-4 h-4 rounded-full">
+		<svg class="relative mr-1 w-4 h-4 min-w-4 rounded-full">
 			<use xlink:href={`#${getModeStyle(l)[0]}`}></use>
 		</svg>
 		{#if l.displayName}
-			{l.displayName}
+			<span class="truncate min-w-0">{l.displayName}</span>
 		{:else}
 			{formatDurationSec(l.duration)}
 		{/if}
@@ -124,6 +125,7 @@
 								timeZone={it.legs[0].from.tz}
 							/>
 							<button
+								class="w-full min-w-0"
 								onclick={() => {
 									selectItinerary(it);
 								}}
