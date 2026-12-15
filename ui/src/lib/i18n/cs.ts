@@ -202,6 +202,12 @@ const translations: Translations = {
 	resetToNorth: 'Reset to north',
 	showMyLocation: 'Show my location',
 	toggleHillshades: 'Toggle hillshades overlay',
+	settings: 'Settings',
+	theme: 'Theme',
+	themeSystem: 'System',
+	themeLight: 'Light',
+	themeDark: 'Dark',
+	language: 'Language',
 	routes: (n: number) => {
 		switch (n) {
 			case 0:

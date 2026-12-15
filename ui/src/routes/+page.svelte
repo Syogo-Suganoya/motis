@@ -47,6 +47,7 @@
 	import { getUrlArray, onClickStop, onClickTrip, pushStateWithQueryString } from '$lib/utils';
 	import Debug from '$lib/Debug.svelte';
 	import Marker from '$lib/map/Marker.svelte';
+	import SettingsDialog from '$lib/SettingsDialog.svelte';
 	import Popup from '$lib/map/Popup.svelte';
 	import LevelSelect from '$lib/LevelSelect.svelte';
 	import { lngLatToStr } from '$lib/lngLatToStr';
@@ -1431,6 +1432,7 @@
 					>
 						<MountainSnow class="w-5 h-5" />
 					</Button>
+					<SettingsDialog />
 				</Control>
 				{#if showRoutes}
 					<Routes
