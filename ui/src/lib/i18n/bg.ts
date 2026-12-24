@@ -208,6 +208,12 @@ const translations: Translations = {
 	debugModeTitle: 'Toggle debug mode',
 	routesOverlayTitle: 'Toggle routes overlay',
 	toggleHillshades: 'Toggle hillshades overlay',
+	settings: 'Settings',
+	theme: 'Theme',
+	themeSystem: 'System',
+	themeLight: 'Light',
+	themeDark: 'Dark',
+	language: 'Language',
 	routes: (n: number) => {
 		switch (n) {
 			case 0:

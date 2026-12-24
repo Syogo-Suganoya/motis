@@ -205,6 +205,12 @@ const translations: Translations = {
 	routesOverlayTitle: 'Routenansicht ein/aus',
 	showMyLocation: 'Meinen Standort anzeigen',
 	toggleHillshades: 'Schummerung ein/aus',
+	settings: 'Einstellungen',
+	theme: 'Design',
+	themeSystem: 'System',
+	themeLight: 'Hell',
+	themeDark: 'Dunkel',
+	language: 'Sprache',
 	routes: (n: number) => {
 		switch (n) {
 			case 0:

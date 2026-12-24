@@ -205,6 +205,12 @@ export type Translations = {
 	resetToNorth: string;
 	showMyLocation: string;
 	toggleHillshades: string;
+	settings: string;
+	theme: string;
+	themeSystem: string;
+	themeLight: string;
+	themeDark: string;
+	language: string;
 	routes: (n: number) => string;
 	pageTitle: {
 		default: string;

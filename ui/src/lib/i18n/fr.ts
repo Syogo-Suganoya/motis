@@ -208,6 +208,12 @@ const translations: Translations = {
 	debugModeTitle: 'Toggle debug mode',
 	routesOverlayTitle: 'Toggle routes overlay',
 	toggleHillshades: 'Afficher / masquer le dénivelé',
+	settings: 'Paramètres',
+	theme: 'Thème',
+	themeSystem: 'Système',
+	themeLight: 'Clair',
+	themeDark: 'Sombre',
+	language: 'Langue',
 	routes: (n: number) => {
 		switch (n) {
 			case 0:
