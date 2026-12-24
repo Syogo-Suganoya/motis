@@ -49,6 +49,11 @@ server:
   n_threads: 24                     # default (if not set): number of hardware threads
   data_attribution_link: https://creativecommons.org/licenses/by/4.0/ # link to data sources or license exposed in HTTP headers and UI
   when_unhealthy_return_error: false # return HTTP 503 from all endpoints except /api/v1/health and /metrics until rt/gbfs feed(s) have completed their first update since startup
+  gpus:                             # CUDA builds only: one entry per GPU, in CUDA device order
+    - states: 2                     # total searches running in parallel on this GPU (default = 2)
+      mc_states: 2                  # how many of them can run multi-criteria queries (default = 2, at most `states`), each needs additional GPU memory
+    - states: 2
+      mc_states: 2
 osm: netherlands-latest.osm.pbf     # required by tiles, street routing, geocoding and reverse-geocoding
 tiles:                              # tiles won't be available if this key is missing
   profile: tiles-profiles/full.lua  # currently `background.lua` (less details) and `full.lua` (more details) are available
@@ -66,6 +71,7 @@ timetable:                          # if not set, no timetable will be loaded
   update_interval: 60               # real-time updates are polled every `update_interval` seconds
   http_timeout: 30                  # maximum time in seconds the real-time feed download may take
   incremental_rt_update: false      # false = real-time updates are applied to a clean slate, true = no data will be dropped
+  rt_max_stale_age: 600             # if a real-time feed download fails, the last successfully downloaded version is used if it is at most this many seconds old (0 = disabled)
   max_footpath_length: 15           # maximum footpath length when transitively connecting stops or for routing footpaths if `osr_footpath` is set to true
   max_matching_distance: 25.0       # maximum distance from geolocation to next OSM ways that will be found
   default_transfer_time: 2          # default transfer time applied when no transfer is found from datasets
@@ -117,8 +123,10 @@ street_routing:                   # enable street routing (default = false; Usin
   elevation_data_dir: srtm/       # folder which contains elevation data, e.g. SRTMGL1 data tiles in HGT format
 limits:
   geocode_max_suggestions: 512    # maximum requestable results for /geocode
+  gpu_timeout_ms: 2000            # maximum time a search may occupy a GPU
   gtfsrt_expose_max_trip_updates: 100 # how many trip updates are allowed to be exposed via the gtfsrt endpoint
   levels_max_box_diagonal_meters: 20000 # maximum bounding box diagonal for /map/levels, larger boxes are rejected
+  map_max_results: 20000          # maximum number of trip segments returned by /map/trips and routes/polylines returned by /map/routes
   max_max_matching_distance: 250  # upper bound (meters) for the maxMatchingDistance API param, larger values are capped to this limit
   onetoall_max_results: 65535     # maximum number of one-to-all results that can be requested
   onetoall_max_travel_minutes: 90 # maximum travel duration for one-to-all query that can be requested
@@ -128,7 +136,7 @@ limits:
   plan_max_results: 256           # maximum number of plan results that can be requested via numItineraries parameter
   plan_max_search_window_minutes: 5760 # maximum (minutes) for searchWindow parameter (seconds), highest possible value: 21600 (15 days)
   reverse_geocode_max_results: 512 # maximum requestable results for /reverse-geocode
-  routing_max_timeout_seconds: 45 # maximum duration a routing query may take
+  routing_max_timeout_seconds: 90 # maximum duration a routing query may take
   stop_max_radius_meters: 10000   # upper bound for the /stop and /stoptimes radius API params, larger values are rejected
   stops_max_results: 8192         # maximum number of stops returned in /map/stops
   stoptimes_max_results: 1024     # maximum number of stoptimes results that can be requested
@@ -202,6 +210,7 @@ gbfs:
   update_interval: 60
   http_timeout: 30
   cache_size: 50 # cache state of n most recently used providers, speeding up queries, slowing down updates
+  max_stale_age: 86400 # if a GBFS file download fails, the last successfully downloaded version is used if it is at most this many seconds old (0 = disabled)
   proxy: # HTTP proxy used for all GBFS requests
 ```
 

@@ -1752,6 +1752,32 @@ export type PlanPostBody = {
     toOffsets?: Array<PlanOffset>;
 };
 
+/**
+ * Experimental. Debug output.
+ *
+ * The values of the criteria the multi-criteria engine optimized for this itinerary.
+ * Each value is only present if its criterion was requested (see plan parameters)
+ * and the multi-criteria engine was supported.
+ *
+ */
+export type ItineraryCriteria = {
+    /**
+     * see `minimizeNonTransit`
+     *
+     */
+    nonTransit?: number;
+    /**
+     * see `minimizeModeSwitches`
+     *
+     */
+    modeSwitches?: number;
+    /**
+     * see `avoidModes`
+     *
+     */
+    usesAvoidedMode?: boolean;
+};
+
 export type Itinerary = {
     /**
      * journey duration in seconds
@@ -1783,6 +1809,7 @@ export type Itinerary = {
      * Fare information
      */
     fareTransfers?: Array<FareTransfer>;
+    criteria?: ItineraryCriteria;
 };
 
 /**
@@ -1964,8 +1991,7 @@ export type OneToManyIntermodalParams = {
      * If you want to search only for non-transit connections (`FOOT`, `CAR`, etc.),
      * send an empty `transitModes` parameter instead.
      *
-     * If not provided, the routing uses the server-side default value
-     * which is hardcoded and very high to cover all use cases.
+     * If not provided, the routing uses the default of 14.
      * Larger values are capped to this hardcoded value.
      *
      * *Warning*: Use with care. Setting this too low can lead to
@@ -1993,7 +2019,7 @@ export type OneToManyIntermodalParams = {
      * Optional. Default is 1.0
      *
      * Factor to multiply minimum required transfer times with.
-     * Values smaller than 1.0 are not supported.
+     * For routed transfers with the FOOT pedestrian profile, values below 0.4 (walking at 3 m/s instead of 1.2 m/s) are raised to 0.4; otherwise values below 1.0 are raised to 1.0.
      *
      */
     transferTimeFactor?: number;
@@ -2277,10 +2303,6 @@ export type PlanData = {
          */
         additionalTransferTime?: number;
         /**
-         * algorithm to use
-         */
-        algorithm?: 'RAPTOR' | 'PONG' | 'TB';
-        /**
          * Optional. Default is `false`.
          *
          * - `arriveBy=true`: the parameters `date` and `time` refer to the arrival time
@@ -2288,6 +2310,18 @@ export type PlanData = {
          *
          */
         arriveBy?: boolean;
+        /**
+         * Transit modes (as in `transitModes`) to add as a binary "avoid" Pareto
+         * criterion: the result keeps both the fastest journey and the best one
+         * that uses none of these modes, instead of filtering them out. Several
+         * modes form one criterion - the result adds the best journey that uses
+         * none of them, not one trade-off per mode. Street modes are ignored.
+         *
+         * Setting this switches routing to the multi-criteria engine.
+         * Not compatible with via-search.
+         *
+         */
+        avoidModes?: Array<Mode>;
         /**
          * Optional
          *
@@ -2311,6 +2345,15 @@ export type PlanData = {
          *
          */
         detailedTransfers?: boolean;
+        /**
+         * Optional. Experimental. Default is `true`.
+         * Removes transit itineraries whose first or last mile (or both
+         * together) takes at least as long as the direct connection with the
+         * same mode. `false` keeps them, e.g. to compare routing algorithms
+         * on their raw results.
+         *
+         */
+        directFilter?: boolean;
         /**
          * Optional. Default is `WALK` which will compute walking routes as direct connections.
          *
@@ -2522,8 +2565,7 @@ export type PlanData = {
          * If you want to search only for non-transit connections (`FOOT`, `CAR`, etc.),
          * send an empty `transitModes` parameter instead.
          *
-         * If not provided, the routing uses the server-side default value
-         * which is hardcoded and very high to cover all use cases.
+         * If not provided, the routing uses the default of 14.
          *
          * *Warning*: Use with care. Setting this too low can lead to
          * optimal (e.g. the fastest) journeys not being found.
@@ -2547,6 +2589,36 @@ export type PlanData = {
          *
          */
         maxTravelTime?: number;
+        /**
+         * Add "number of switches between mode groups on consecutive trips" as an
+         * extra Pareto criterion, rewarding journeys that stay within one group.
+         * A change between groups counts (`BUS -> SUBWAY`), a change within a
+         * group does not (`TRAM -> BUS`, `SUBURBAN -> SUBWAY`). Groups:
+         *
+         * - `HIGHSPEED_RAIL`
+         * - `LONG_DISTANCE`, `NIGHT_RAIL`
+         * - `COACH`
+         * - `REGIONAL_RAIL`
+         * - `SUBURBAN`, `SUBWAY`
+         * - `TRAM`, `BUS`
+         * - all other modes
+         *
+         * Setting this switches routing to the multi-criteria engine.
+         * Not compatible with via-search.
+         *
+         */
+        minimizeModeSwitches?: boolean;
+        /**
+         * Add "minutes not on transit" (pre-/post-transit legs and transfer
+         * footpaths) as an extra Pareto criterion, so the result also keeps
+         * journeys that trade a little arrival time for less walking. Each of
+         * these legs counts in full 5-minute steps (rounded down).
+         *
+         * Setting this switches routing to the multi-criteria engine.
+         * Not compatible with via-search.
+         *
+         */
+        minimizeNonTransit?: boolean;
         /**
          * Optional. Default is 0 minutes.
          *
@@ -2764,7 +2836,10 @@ export type PlanData = {
          */
         time?: string;
         /**
-         * Optional. Query timeout in seconds.
+         * Optional. Query timeout in seconds. Exceeding it fails the request with
+         * the error `timeout` (no partial results). Is limited by server config
+         * variable `routing_max_timeout_seconds`.
+         *
          */
         timeout?: number;
         /**
@@ -2803,7 +2878,7 @@ export type PlanData = {
          * Optional. Default is 1.0
          *
          * Factor to multiply minimum required transfer times with.
-         * Values smaller than 1.0 are not supported.
+         * For routed transfers with the FOOT pedestrian profile, values below 0.4 (walking at 3 m/s instead of 1.2 m/s) are raised to 0.4; otherwise values below 1.0 are raised to 1.0.
          *
          */
         transferTimeFactor?: number;
@@ -2923,12 +2998,14 @@ export type PlanResponse = ({
     /**
      * Use the cursor to get the previous page of results. Insert the cursor into the request and post it to get the previous page.
      * The previous page is a set of itineraries departing BEFORE the first itinerary in the result for a depart after search. When using the default sort order the previous set of itineraries is inserted before the current result.
+     * Empty for `timetableView=false`: it cannot be paged.
      *
      */
     previousPageCursor: string;
     /**
      * Use the cursor to get the next page of results. Insert the cursor into the request and post it to get the next page.
      * The next page is a set of itineraries departing AFTER the last itinerary in this result.
+     * Empty for `timetableView=false`: it cannot be paged.
      *
      */
     nextPageCursor: string;
@@ -2969,12 +3046,14 @@ export type PlanPostResponse = ({
     /**
      * Use the cursor to get the previous page of results. Insert the cursor into the request and post it to get the previous page.
      * The previous page is a set of itineraries departing BEFORE the first itinerary in the result for a depart after search. When using the default sort order the previous set of itineraries is inserted before the current result.
+     * Empty for `timetableView=false`: it cannot be paged.
      *
      */
     previousPageCursor: string;
     /**
      * Use the cursor to get the next page of results. Insert the cursor into the request and post it to get the next page.
      * The next page is a set of itineraries departing AFTER the last itinerary in this result.
+     * Empty for `timetableView=false`: it cannot be paged.
      *
      */
     nextPageCursor: string;
@@ -3167,8 +3246,7 @@ export type OneToManyIntermodalData = {
          * If you want to search only for non-transit connections (`FOOT`, `CAR`, etc.),
          * send an empty `transitModes` parameter instead.
          *
-         * If not provided, the routing uses the server-side default value
-         * which is hardcoded and very high to cover all use cases.
+         * If not provided, the routing uses the default of 14.
          * Larger values are capped to this hardcoded value.
          *
          * *Warning*: Use with care. Setting this too low can lead to
@@ -3263,7 +3341,7 @@ export type OneToManyIntermodalData = {
          * Optional. Default is 1.0
          *
          * Factor to multiply minimum required transfer times with.
-         * Values smaller than 1.0 are not supported.
+         * For routed transfers with the FOOT pedestrian profile, values below 0.4 (walking at 3 m/s instead of 1.2 m/s) are raised to 0.4; otherwise values below 1.0 are raised to 1.0.
          *
          */
         transferTimeFactor?: number;
@@ -3391,8 +3469,7 @@ export type OneToAllData = {
          * If you want to search only for non-transit connections (`FOOT`, `CAR`, etc.),
          * send an empty `transitModes` parameter instead.
          *
-         * If not provided, the routing uses the server-side default value
-         * which is hardcoded and very high to cover all use cases.
+         * If not provided, the routing uses the default of 14.
          *
          * *Warning*: Use with care. Setting this too low can lead to
          * optimal (e.g. the fastest) journeys not being found.
@@ -3407,7 +3484,7 @@ export type OneToAllData = {
         /**
          * The maximum travel time in minutes. Defaults to 90. The limit may be increased by the server administrator using `onetoall_max_travel_minutes` option in `config.yml`. See documentation for details.
          */
-        maxTravelTime: number;
+        maxTravelTime?: number;
         /**
          * Optional. Default is 0 minutes.
          *
@@ -3503,7 +3580,7 @@ export type OneToAllData = {
          * Optional. Default is 1.0
          *
          * Factor to multiply minimum required transfer times with.
-         * Values smaller than 1.0 are not supported.
+         * For routed transfers with the FOOT pedestrian profile, values below 0.4 (walking at 3 m/s instead of 1.2 m/s) are raised to 0.4; otherwise values below 1.0 are raised to 1.0.
          *
          */
         transferTimeFactor?: number;
@@ -3972,6 +4049,12 @@ export type TripsData = {
          */
         min: string;
         /**
+         * Optional. Only return trips of these modes.
+         * If set, the zoom level is ignored for filtering.
+         *
+         */
+        modes?: Array<Mode>;
+        /**
          * precision of returned polylines. Recommended to set based on zoom: `zoom >= 11 ? 5 : zoom >= 8 ? 4 : zoom >= 5 ? 3 : 2`
          */
         precision?: number;
@@ -4128,6 +4211,12 @@ export type RoutesData = {
          * latitude,longitude pair of the lower right coordinate
          */
         min: string;
+        /**
+         * Optional. Only return routes of these modes.
+         * If set, the zoom level is ignored for filtering.
+         *
+         */
+        modes?: Array<Mode>;
         /**
          * current zoom level
          */

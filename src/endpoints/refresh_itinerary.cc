@@ -33,7 +33,6 @@ ep::routing make_routing(Endpoint const& ep) {
                      .pl_ = ep.pl_,
                      .elevations_ = ep.elevations_,
                      .tt_ = &ep.tt_,
-                     .tbd_ = ep.tbd_,
                      .tags_ = &ep.tags_,
                      .loc_tree_ = &ep.loc_tree_,
                      .fa_ = ep.fa_,
@@ -103,8 +102,8 @@ api::Itinerary refresh_itinerary_post::operator()(
       api::refreshItinerary_params{url.params(), /*allow_missing*/ true};
 
   auto parsed = ::motis::ItineraryId{};
-  auto const status = google::protobuf::util::JsonStringToMessage(
-      boost::json::serialize(boost::json::value_from(body.id_)), &parsed);
+  auto const status =
+      google::protobuf::util::JsonStringToMessage(to_json(body.id_), &parsed);
   utl::verify(status.ok(), "Failed to decode itinerary-id JSON: {}",
               status.message());
   auto data = std::string{};

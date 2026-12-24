@@ -2,7 +2,6 @@
 
 #include <cstdint>
 #include <map>
-#include <mutex>
 #include <vector>
 
 #include "prometheus/counter.h"
@@ -32,6 +31,7 @@ struct metrics_registry {
   prometheus::Counter& routing_requests_;
   prometheus::Counter& one_to_many_requests_;
   prometheus::Counter& routing_journeys_found_;
+  prometheus::Counter& routing_fallbacks_;
   prometheus::Family<prometheus::Histogram>& routing_odm_journeys_found_;
   prometheus::Histogram& routing_odm_journeys_found_blacklist_;
   prometheus::Histogram& routing_odm_journeys_found_whitelist_;
@@ -73,11 +73,13 @@ struct metrics_registry {
       gbfs_last_successful_update_timestamp_seconds_;
   prometheus::Family<prometheus::Gauge>& gbfs_feed_timestamp_seconds_;
   prometheus::Family<prometheus::Gauge>& gbfs_vehicle_count_;
+  prometheus::Family<prometheus::Counter>& gbfs_fetches_total_;
+  prometheus::Family<prometheus::Counter>& gbfs_fetches_not_modified_total_;
+  prometheus::Family<prometheus::Counter>& gbfs_fetches_stale_total_;
   prometheus::Family<prometheus::Counter>& gbfs_fetch_errors_total_;
   prometheus::Family<prometheus::Counter>& gbfs_skipped_entries_total_;
   prometheus::Gauge& gpu_rt_timetable_;
 
-  std::mutex running_trips_mutex_;
   std::map<std::pair<std::uint32_t, std::uint8_t>, running_trips_metrics>
       running_trips_by_provider_clasz_;
 
