@@ -148,6 +148,12 @@ const translations: Translations = {
 		LOW: 'Лек наклон',
 		HIGH: 'Голям наклон'
 	},
+	minimize: {
+		nonTransitTime: 'Минимизиране на ходене, каране на колело и др.',
+		modeSwitches: 'Минимизиране на смените на вида транспорт',
+		avoidModes: 'По възможност избягвай',
+		noModes: 'никакъв вид транспорт'
+	},
 	isochronesOpacity: 'Непрозрачност на периметъра',
 	isochrones: {
 		title: 'Достъпен периметър',
@@ -199,6 +205,8 @@ const translations: Translations = {
 	},
 	resetToNorth: 'Reset to north',
 	showMyLocation: 'Show my location',
+	debugModeTitle: 'Toggle debug mode',
+	routesOverlayTitle: 'Toggle routes overlay',
 	toggleHillshades: 'Toggle hillshades overlay',
 	routes: (n: number) => {
 		switch (n) {

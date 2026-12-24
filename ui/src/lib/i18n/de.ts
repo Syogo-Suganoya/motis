@@ -145,6 +145,12 @@ const translations: Translations = {
 		transferTimeFactor: 'Umstiegszeitfaktor'
 	},
 	elevationCosts: { NONE: 'Keine Umwege', LOW: 'Kleine Umwege', HIGH: 'Große Umwege' },
+	minimize: {
+		nonTransitTime: 'Fußwege, Radfahren etc. minimieren',
+		modeSwitches: 'Verkehrsmittelwechsel minimieren',
+		avoidModes: 'Möglichst vermeiden',
+		noModes: 'keine Verkehrsmittel'
+	},
 	isochronesOpacity: 'Deckkraft der Isochronen',
 	isochrones: {
 		title: 'Isochronen',
@@ -194,7 +200,9 @@ const translations: Translations = {
 		route: 'Fahrplan: Linienfarben',
 		mode: 'Fahrplan: Verkehrsmittel'
 	},
-	resetToNorth: 'Reset to north',
+	resetToNorth: 'Nach Norden ausrichten',
+	debugModeTitle: 'Debug-Modus ein/aus',
+	routesOverlayTitle: 'Routenansicht ein/aus',
 	showMyLocation: 'Meinen Standort anzeigen',
 	toggleHillshades: 'Schummerung ein/aus',
 	routes: (n: number) => {

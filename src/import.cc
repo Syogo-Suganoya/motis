@@ -38,7 +38,6 @@
 #include "nigiri/clasz.h"
 #include "nigiri/common/parse_date.h"
 #include "nigiri/location_routes.h"
-#include "nigiri/routing/tb/preprocess.h"
 #include "nigiri/rt/rt_timetable.h"
 #include "nigiri/shapes_storage.h"
 #include "nigiri/timetable.h"
@@ -60,6 +59,7 @@
 #include "motis/hashes.h"
 #include "motis/route_shapes.h"
 #include "motis/tag_lookup.h"
+#include "motis/timetable/transfer_time_settings.h"
 #include "motis/tt_location_rtree.h"
 
 namespace fs = std::filesystem;
@@ -431,7 +431,15 @@ void import(config const& c,
                           d.elevations_.get(), profiles);
       };
 
-  auto tt_hashes = meta_t{tt_hash, n_version()};
+  auto tt_hashes =
+      meta_t{tt_hash,
+             n_version(),
+             route_shapes_clasz_hash,
+             {"route_shapes_mode",
+              static_cast<std::uint64_t>(
+                  c.get_timetable()
+                      .route_shapes_.value_or(config::timetable::route_shapes{})
+                      .mode_)}};
   if (c.use_street_routing()) {
     auto const& t = c.get_timetable();
     tt_hashes = join_meta(
@@ -468,6 +476,10 @@ void import(config const& c,
           assistance = std::make_unique<nl::assistance_times>(
               nl::read_assistance(f.view()));
         }
+
+        auto lb_graph_footpath_factor =
+            n::loader::finalize_options{}.lb_graph_footpath_factor_;
+        lb_graph_footpath_factor[n::kFootProfile] = kMinFootTransferTimeFactor;
 
         auto shapes = std::unique_ptr<n::shapes_storage>{};
         if (t.with_shapes_) {
@@ -523,7 +535,8 @@ void import(config const& c,
              .compute_walks_ = c.osr_footpath_
                                    ? decltype(n::loader::finalize_options::
                                                   compute_walks_){compute_walks}
-                                   : nullptr},
+                                   : nullptr,
+             .lb_graph_footpath_factor_ = lb_graph_footpath_factor},
             interval, assistance.get(), shapes.get(), false))};
 
         tt->write(data_path / "tt.bin");
@@ -539,62 +552,49 @@ void import(config const& c,
       },
       tt_hashes};
 
-  auto tbd = task{"tbd",
-                  {&tt},
-                  c.timetable_.has_value() && c.timetable_->tb_,
-                  [&]() {
-                    auto d = data{data_path};
-                    d.load_tt("tt.bin");
-                    cista::write(
-                        data_path / "tbd.bin",
-                        n::routing::tb::preprocess(*d.tt_, n::kDefaultProfile));
-                  },
-                  join_meta(tt_hashes, meta_t{tbd_version()})};
+  auto adr_extend =
+      task{"adr_extend",
+           c.osm_.has_value() ? std::vector<task*>{&adr, &tt}
+                              : std::vector<task*>{&tt},
+           c.timetable_.has_value() && (c.geocoding_ || c.reverse_geocoding_),
+           [&]() {
+             auto d = data{data_path};
+             d.load_tt("tt.bin");
+             if (c.osm_) {
+               d.t_ = adr::read(data_path / "adr" / "t.bin");
+               d.f_ = std::make_unique<adr::formatter>();
+             }
 
-  auto adr_extend = task{
-      "adr_extend",
-      c.osm_.has_value() ? std::vector<task*>{&adr, &tt}
-                         : std::vector<task*>{&tt},
-      c.timetable_.has_value() && (c.geocoding_ || c.reverse_geocoding_),
-      [&]() {
-        auto d = data{data_path};
-        d.load_tt("tt.bin");
-        if (c.osm_) {
-          d.t_ = adr::read(data_path / "adr" / "t.bin");
-          d.tc_ = std::make_unique<adr::cache>(d.t_->strings_.size(), 100U);
-          d.f_ = std::make_unique<adr::formatter>();
-        }
+             auto const area_db = d.t_ ? (std::optional<adr::area_database>{
+                                             std::in_place, data_path / "adr",
+                                             cista::mmap::protection::READ})
+                                       : std::nullopt;
+             if (!d.t_) {
+               d.t_ = cista::wrapped<adr::typeahead>{
+                   cista::raw::make_unique<adr::typeahead>()};
+             }
+             auto const location_extra_place = adr_extend_tt(
+                 *d.tt_, area_db.has_value() ? &*area_db : nullptr, *d.t_);
+             auto ec = std::error_code{};
+             std::filesystem::create_directories(data_path / "adr", ec);
+             cista::write(data_path / "adr" / "t_ext.bin", *d.t_);
+             cista::write(data_path / "adr" / "location_extra_place.bin",
+                          location_extra_place);
+             {
+               auto r = adr::reverse{data_path / "adr",
+                                     cista::mmap::protection::WRITE};
+               r.build_rtree(*d.t_);
+               r.write();
+             }
 
-        auto const area_db = d.t_ ? (std::optional<adr::area_database>{
-                                        std::in_place, data_path / "adr",
-                                        cista::mmap::protection::READ})
-                                  : std::nullopt;
-        if (!d.t_) {
-          d.t_ = cista::wrapped<adr::typeahead>{
-              cista::raw::make_unique<adr::typeahead>()};
-        }
-        auto const location_extra_place = adr_extend_tt(
-            *d.tt_, area_db.has_value() ? &*area_db : nullptr, *d.t_);
-        auto ec = std::error_code{};
-        std::filesystem::create_directories(data_path / "adr", ec);
-        cista::write(data_path / "adr" / "t_ext.bin", *d.t_);
-        cista::write(data_path / "adr" / "location_extra_place.bin",
-                     location_extra_place);
-        {
-          auto r =
-              adr::reverse{data_path / "adr", cista::mmap::protection::WRITE};
-          r.build_rtree(*d.t_);
-          r.write();
-        }
-
-        cista::free_self_allocated(d.t_.get());
-      },
-      join_meta(tt_hashes,
-                meta_t{osm_hash,
-                       adr_version(),
-                       adr_ext_version(),
-                       {"geocoding", c.geocoding_},
-                       {"reverse_geocoding", c.reverse_geocoding_}})};
+             cista::free_self_allocated(d.t_.get());
+           },
+           join_meta(tt_hashes,
+                     meta_t{osm_hash,
+                            adr_version(),
+                            adr_ext_version(),
+                            {"geocoding", c.geocoding_},
+                            {"reverse_geocoding", c.reverse_geocoding_}})};
 
   auto route_shapes_task = task{
       "route_shapes",
@@ -628,13 +628,6 @@ void import(config const& c,
       join_meta(
           tt_hashes, osr_hashes,
           meta_t{routed_shapes_version(),
-                 route_shapes_clasz_hash,
-                 {"route_shapes_mode",
-                  static_cast<std::uint64_t>(
-                      c.get_timetable()
-                          .route_shapes_
-                          .value_or(config::timetable::route_shapes{})
-                          .mode_)},
                  {"cache_reuse_old_osm_data",
                   c.get_timetable()
                       .route_shapes_.value_or(config::timetable::route_shapes{})
@@ -687,8 +680,8 @@ void import(config const& c,
       },
       {tiles_version(), osm_hash, tiles_hash}};
 
-  auto all_tasks = std::vector{
-      &tiles, &osr, &adr, &tt, &tbd, &adr_extend, &route_shapes_task};
+  auto all_tasks =
+      std::vector{&tiles, &osr, &adr, &tt, &adr_extend, &route_shapes_task};
   auto todo = std::set<task*>{};
   if (task_filter.has_value()) {
     auto q = std::vector<task*>{};

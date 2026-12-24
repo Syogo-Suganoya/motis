@@ -31,7 +31,7 @@
 #include <unistd.h>
 #endif
 
-#if defined(USE_MIMALLOC) && defined(_WIN32)
+#if defined(MOTIS_USE_MIMALLOC) && defined(_WIN32)
 #include "mimalloc-new-delete.h"
 #endif
 
@@ -184,7 +184,6 @@ int main(int ac, char** av) {
              "  - osr (street_routing)\n"
              "  - adr (geocoding/reverse_geocoding)\n"
              "  - tt (timetable)\n"
-             "  - tbd (timetable.tb)\n"
              "  - adr_extend (timetable+geocoding)\n"
              "  - osr_footpath\n"
              "  - matches (timetable+street_routing)\n"

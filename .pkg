@@ -1,7 +1,7 @@
 [adr]
   url=git@github.com:triptix-tech/adr.git
   branch=master
-  commit=2c89c3ac6e3f58d31449932867b5854d5c2b5280
+  commit=d61edb41ce306cfae5fbbc234d9c81252ae911ad
 [boost]
   url=git@github.com:motis-project/boost.git
   branch=boost-1.89.0
@@ -9,15 +9,15 @@
 [cista]
   url=git@github.com:felixguendling/cista.git
   branch=master
-  commit=9f68d847d8f36f0b88c37b63b1976c1588db2f1d
+  commit=4d944895df53532dda89415d2ffbf3880001dad9
 [ctx]
   url=git@github.com:motis-project/ctx.git
   branch=master
-  commit=9b495bdd798520007a4f1c13e51766a26f10ef10
+  commit=cd55f34f934be1c68b13ae24e02155c10f059bc9
 [geo]
   url=git@github.com:motis-project/geo.git
   branch=master
-  commit=7c78f91a7ae9a9fdb9ed29ce5ba2e8c19acc8cb1
+  commit=bd4ef9f711b146852e30e2fa68f5dbf9546d32bc
 [googletest]
   url=git@github.com:motis-project/googletest.git
   branch=master
@@ -33,15 +33,15 @@
 [net]
   url=git@github.com:motis-project/net.git
   branch=master
-  commit=d1d445326a5d3ec77e14394fee60962d08894ba0
+  commit=8991c8e9ddf85b9165bbb2016de069beff833c63
 [nigiri]
   url=git@github.com:motis-project/nigiri.git
   branch=master
-  commit=64b4ff817d13b56b2bfda6f665bc36b349fbc85b
+  commit=8ba3faf048808f775bdff506f5ba75eb8168b06a
 [openapi-cpp]
   url=git@github.com:triptix-tech/openapi-cpp.git
   branch=master
-  commit=3c162a21ccb37f167574750a6be7d7c339c93afe
+  commit=005b47c01804c3b53bf31f35db6232e7c814fdf0
 [opentelemetry-cpp]
   url=git@github.com:motis-project/opentelemetry-cpp.git
   branch=main
@@ -49,7 +49,7 @@
 [osr]
   url=git@github.com:motis-project/osr.git
   branch=master
-  commit=4bc8b62e8cdc816c15010058674d4ec239475919
+  commit=e4ded94222072897fb33ae010f15a9bd15d6b198
 [prometheus-cpp]
   url=git@github.com:motis-project/prometheus-cpp.git
   branch=master
@@ -61,7 +61,7 @@
 [tg]
   url=git@github.com:triptix-tech/tg.git
   branch=main
-  commit=20c0f298b8ce58de29a790290f44dca7c4ecc364
+  commit=bb7f74e8a0f4c1545f37f11e7c198f32f8d0126a
 [tiles]
   url=git@github.com:motis-project/tiles.git
   branch=master
@@ -74,3 +74,7 @@
   url=git@github.com:motis-project/utl.git
   branch=master
   commit=d61ed1258dd43f4b81bf8608ef267b626a405f55
+[glaze]
+  url=git@github.com:motis-project/glaze.git
+  branch=main
+  commit=76e1c728ebc679a006aecd2a2a9dcf304fe40bb7

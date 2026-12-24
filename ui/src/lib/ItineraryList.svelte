@@ -11,6 +11,7 @@
 		type PlanData,
 		type PlanError,
 		type PlanResponse,
+		type RequestResult,
 		type Error as ApiError
 	} from '@motis-project/motis-client';
 	import Time from '$lib/Time.svelte';
@@ -20,7 +21,6 @@
 	import { LoaderCircle } from '@lucide/svelte';
 	import { t } from '$lib/i18n/translation';
 	import DirectConnection from '$lib/DirectConnection.svelte';
-	import type { RequestResult } from '@hey-api/client-fetch';
 
 	let {
 		routingResponses,
@@ -93,7 +93,7 @@
 							<LoaderCircle class="animate-spin w-12 h-12 m-20" />
 						</div>
 					{:then r}
-						{#if rI === 0 && baseQuery}
+						{#if rI === 0 && baseQuery && r.previousPageCursor}
 							<div class="w-full flex justify-between items-center space-x-4">
 								<div class="border-t w-full h-0"></div>
 								<button
@@ -185,7 +185,7 @@
 								</Card>
 							</button>
 						{/each}
-						{#if rI === routingResponses.length - 1 && baseQuery}
+						{#if rI === routingResponses.length - 1 && baseQuery && r.nextPageCursor}
 							<div class="w-full flex justify-between items-center space-x-4">
 								<div class="border-t w-full h-0"></div>
 								<button
