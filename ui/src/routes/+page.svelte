@@ -410,7 +410,7 @@
 				)
 			: undefined
 	);
-	// Via stops from the URL only carry their ID (no position) -> no marker.
+	// Old URLs carry no position for via stops -> no marker.
 	const hasPosition = (l: Location) => !!l.match && (l.match.lat !== 0 || l.match.lon !== 0);
 	let viaMinimumStay = $state(
 		urlParams?.has('via') ? getUrlArray('viaMinimumStay').map((s) => parseIntOr(s, 0)) : undefined
