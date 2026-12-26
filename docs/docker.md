@@ -70,6 +70,9 @@ MOTIS is now available at [http://localhost:8080](http://localhost:8080).
   with `unable to import: resize error`.
 - `--user "$(id -u):$(id -g)"` lets the container write `config.yml` to the
   bind mounted folder with your user's permissions.
+- The commands also work with Podman (replace `docker` with `podman`). With
+  rootless Podman, add `--userns=keep-id` to the commands that use `--user`,
+  otherwise `config.yml` cannot be written.
 
 ## Docker Compose
 
