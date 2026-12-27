@@ -31,6 +31,7 @@ const translations: Translations = {
 	viaStops: 'Przystanki pośrednie',
 	addViaStop: 'Dodaj przystanek pośredni',
 	removeViaStop: 'Usuń przystanek pośredni',
+	swapViaStops: 'Zamień przystanki pośrednie',
 	viaStayDuration: 'Minimalny postój',
 	position: 'Pozycja',
 	arrival: 'Przyjazd',

@@ -35,6 +35,7 @@ export type Translations = {
 	viaStops: string;
 	addViaStop: string;
 	removeViaStop: string;
+	swapViaStops: string;
 	viaStayDuration: string;
 	position: string;
 	arrival: string;

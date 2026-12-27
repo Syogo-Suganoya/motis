@@ -31,6 +31,7 @@ const translations: Translations = {
 	viaStops: 'Mezizastávky',
 	addViaStop: 'Přidat mezizastávku',
 	removeViaStop: 'Odebrat mezizastávku',
+	swapViaStops: 'Prohodit mezizastávky',
 	viaStayDuration: 'Minimální pobyt',
 	position: 'Pozice',
 	arrival: 'Příjezd',
