@@ -30,6 +30,7 @@ const translations: Translations = {
 	viaStops: 'Arrêts intermédiaires',
 	addViaStop: 'Ajouter un arrêt intermédiaire',
 	removeViaStop: "Supprimer l'arrêt intermédiaire",
+	swapViaStops: 'Inverser les arrêts intermédiaires',
 	viaStayDuration: 'Temps de correspondance minimum',
 	position: 'Position',
 	arrival: 'Arrivée',

@@ -31,6 +31,7 @@ const translations: Translations = {
 	viaStops: 'Via stops',
 	addViaStop: 'Add via stop',
 	removeViaStop: 'Remove via stop',
+	swapViaStops: 'Swap via stops',
 	viaStayDuration: 'Minimum stay',
 	position: 'Position',
 	arrival: 'Arrival',

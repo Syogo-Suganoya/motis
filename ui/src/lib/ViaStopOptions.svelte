@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { X } from '@lucide/svelte';
+	import { ArrowUpDown, X } from '@lucide/svelte';
 	import AddressTypeahead from '$lib/AddressTypeahead.svelte';
 	import { Button } from './components/ui/button';
 	import NumberSelect from './NumberSelect.svelte';
@@ -42,6 +42,10 @@
 	const remove = (index: number) => {
 		vias = vias.filter((_, i) => i !== index);
 	};
+	// At most two via stops are possible, so swapping them covers every order.
+	const swap = () => {
+		vias = [...vias].reverse();
+	};
 
 	$effect(() => {
 		const filtered = vias.filter((v) => v.match?.match?.id).map((v) => $state.snapshot(v));
@@ -80,9 +84,16 @@
 		<div class="text-sm">
 			{t.viaStops}
 		</div>
-		<Button variant="outline" onclick={add} disabled={vias.length >= 2}>
-			{t.addViaStop}
-		</Button>
+		<div class="flex flex-wrap justify-end gap-2">
+			{#if vias.length > 1}
+				<Button variant="outline" size="icon" onclick={swap} title={t.swapViaStops}>
+					<ArrowUpDown class="w-5 h-5" />
+				</Button>
+			{/if}
+			<Button variant="outline" onclick={add} disabled={vias.length >= 2}>
+				{t.addViaStop}
+			</Button>
+		</div>
 	</div>
 	<div class="space-y-2">
 		{#each vias as _viaStop, index (index)}

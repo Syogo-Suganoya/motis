@@ -31,6 +31,7 @@ const translations: Translations = {
 	viaStops: 'Междинни спирки',
 	addViaStop: 'Добави междинна спирка',
 	removeViaStop: 'Премахни междинната спирка',
+	swapViaStops: 'Размени междинните спирки',
 	viaStayDuration: 'Минимален престой',
 	position: 'местоположение',
 	arrival: 'Пристигане',
